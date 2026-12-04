@@ -1,0 +1,13 @@
+{
+  "name": "paperlane",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Paperlane: document & file utility platform (run with no Docker, one .env)",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "start": "node scripts/dev.mjs --prod",
+    "test": "npm --prefix server test && npm --prefix client test"
+  }
+}

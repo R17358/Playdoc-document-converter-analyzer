@@ -1,0 +1,87 @@
+openapi: 3.0.3
+info:
+  title: Paperlane API
+  version: 1.0.0
+  description: >
+    Upload files, run a tool as a background job, poll the job, download the result.
+    Guest sessions use an HttpOnly cookie (`pl_sid`); files and jobs are only visible to the session that created them.
+    All responses use the envelope `{ success, message, data }` or `{ success: false, error: { code, message } }`.
+servers:
+  - url: /
+paths:
+  /api/health:
+    get: { summary: API, MongoDB and Redis health, tags: [Health], responses: { '200': { description: Healthy }, '503': { description: Degraded } } }
+  /api/health/python:
+    get: { summary: Processing service health, tags: [Health], responses: { '200': { description: Healthy }, '502': { description: Unreachable } } }
+  /api/health/worker:
+    get: { summary: Worker heartbeat, tags: [Health], responses: { '200': { description: Healthy }, '503': { description: No heartbeat } } }
+  /api/tools:
+    get: { summary: Tool catalogue (includes option definitions and availability), tags: [Tools], responses: { '200': { description: OK } } }
+  /api/tools/categories:
+    get: { summary: Categories with tool counts, tags: [Tools], responses: { '200': { description: OK } } }
+  /api/files/upload:
+    post:
+      summary: Upload one or more files (type is verified from file contents)
+      tags: [Files]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                files: { type: array, items: { type: string, format: binary } }
+      responses:
+        '201': { description: Uploaded; returns file ids }
+        '413': { description: File too large }
+        '415': { description: Unsupported or mismatched file type }
+  /api/files/{id}/download:
+    get:
+      summary: Download a file you own (add ?inline=1 to preview images)
+      tags: [Files]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: File }, '404': { description: Not found }, '410': { description: Expired } }
+  /api/files/{id}:
+    delete:
+      summary: Delete an uploaded file now
+      tags: [Files]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Deleted }, '409': { description: In use } }
+  /api/tools/{category}/{slug}:
+    post:
+      summary: Start a processing job, e.g. /api/tools/pdf/merge
+      tags: [Tools]
+      parameters:
+        - { name: category, in: path, required: true, schema: { type: string } }
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fileIds: { type: array, items: { type: string } }
+                options: { type: object, additionalProperties: true }
+      responses:
+        '202': { description: 'Queued. Body: { jobId, status }' }
+        '422': { description: Invalid options or file count }
+        '429': { description: Too many active jobs or requests }
+        '501': { description: Tool is marked "coming soon" }
+  /api/jobs/{id}:
+    get:
+      summary: Job status, result metadata and output files
+      tags: [Jobs]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Job }, '404': { description: Not found } }
+    delete:
+      summary: Cancel a queued job, or delete a finished job and all its files
+      tags: [Jobs]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Deleted }, '409': { description: Currently running } }
+  /api/jobs/{id}/result:
+    get:
+      summary: Stream the primary output file of a completed job
+      tags: [Jobs]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: File }, '409': { description: Not completed } }
