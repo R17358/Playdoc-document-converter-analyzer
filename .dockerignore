@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+!.env.example
+**/node_modules
+**/dist
+**/__pycache__
+**/.venv
+**/.pytest_cache
+data
+*.zip
+processing/tests
+server/tests
+client/ui-e2e.py
