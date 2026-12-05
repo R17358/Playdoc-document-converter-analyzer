@@ -19,13 +19,12 @@ import seoRoutes from './modules/tools/seo.routes.js';
 import filesRoutes from './modules/files/files.routes.js';
 import jobsRoutes from './modules/jobs/jobs.routes.js';
 
-
 export const logger = pino({ level: isProd ? 'info' : 'debug', redact: ['req.headers.cookie', 'req.headers.authorization'] });
 
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1); // real client IPs behind Nginx (needed for rate limiting)
+  app.set('trust proxy', env.TRUST_PROXY); // real client IPs behind Nginx (needed for rate limiting)
 
   app.use(helmet({
     contentSecurityPolicy: {
