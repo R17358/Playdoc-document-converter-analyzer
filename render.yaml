@@ -1,0 +1,31 @@
+# Render Blueprint: New + > Blueprint > pick your GitHub repo.
+# ONE web service runs everything (API + worker + Python + website), because the API and the Python
+# service share a folder, and Render services cannot share a disk.
+services:
+  - type: web
+    name: paperlane
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free            # free: 15-min idle sleep, small RAM, no OCR/Office headroom. Use a paid plan for real use.
+    region: singapore     # nearest to India; change if you like
+    healthCheckPath: /api/health
+    envVars:
+      - key: PROCESSING_SERVICE_KEY
+        generateValue: true          # Render creates a random secret for you
+      - key: MONGO_URI
+        sync: false                  # you paste your MongoDB Atlas URL in the Render dashboard
+      - key: SITE_URL
+        sync: false                  # your final https URL, e.g. https://paperlane.onrender.com
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "2"
+      # Small-instance friendly settings (raise on bigger plans)
+      - key: PROCESSING_MAX_WORKERS
+        value: "1"
+      - key: WORKER_CONCURRENCY_LIGHT
+        value: "2"
+      - key: WORKER_CONCURRENCY_HEAVY
+        value: "1"
+      - key: FILE_RETENTION_MINUTES
+        value: "60"
