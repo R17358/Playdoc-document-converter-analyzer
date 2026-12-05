@@ -5,18 +5,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { ROOT, isWin, venvPython, c, readEnvFile, canConnect, hostPort, needsNode20 } from './lib.mjs';
+import { ROOT, isWin, venvPython, customPython, c, readEnvFile, canConnect, hostPort, needsNode20 } from './lib.mjs';
 
 needsNode20();
 const prod = process.argv.includes('--prod');
-const env = readEnvFile();
+const env = { ...readEnvFile(), ...process.env }; // real environment variables (Render, etc.) win over the .env file
 
 // ---- pre-flight checks with friendly messages ----
 const problems = [];
-if (!fs.existsSync(path.join(ROOT, '.env'))) problems.push('.env is missing. Run:  npm run setup');
-if (!fs.existsSync(venvPython)) problems.push('Python environment is missing. Run:  npm run setup');
+if (!fs.existsSync(path.join(ROOT, '.env')) && !process.env.PROCESSING_SERVICE_KEY) problems.push('.env is missing. Run:  npm run setup');
+if (!customPython && !fs.existsSync(venvPython)) problems.push('Python environment is missing. Run:  npm run setup');
 if (!fs.existsSync(path.join(ROOT, 'server', 'node_modules'))) problems.push('Server packages are missing. Run:  npm run setup');
-if (!fs.existsSync(path.join(ROOT, 'client', 'node_modules'))) problems.push('Client packages are missing. Run:  npm run setup');
+if (!prod && !fs.existsSync(path.join(ROOT, 'client', 'node_modules'))) problems.push('Client packages are missing. Run:  npm run setup');
 if ((env.PROCESSING_SERVICE_KEY || '').length < 16) problems.push('PROCESSING_SERVICE_KEY in .env must be at least 16 characters.');
 const mongo = hostPort(env.MONGO_URI || 'mongodb://127.0.0.1:27017', 27017);
 const redis = env.REDIS_URL ? hostPort(env.REDIS_URL, 6379) : null; // empty REDIS_URL = no Redis, queue runs in MongoDB
