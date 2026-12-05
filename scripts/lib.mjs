@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const isWin = process.platform === 'win32';
-export const venvPython = path.join(ROOT, 'processing', '.venv', isWin ? 'Scripts/python.exe' : 'bin/python');
+// PYTHON_BIN overrides the venv (used in cloud/container deployments where Python is installed system-wide)
+export const customPython = !!process.env.PYTHON_BIN;
+export const venvPython = process.env.PYTHON_BIN || path.join(ROOT, 'processing', '.venv', isWin ? 'Scripts/python.exe' : 'bin/python');
 
 export const c = {
   red: (s) => `\x1b[31m${s}\x1b[0m`, green: (s) => `\x1b[32m${s}\x1b[0m`, yellow: (s) => `\x1b[33m${s}\x1b[0m`,
