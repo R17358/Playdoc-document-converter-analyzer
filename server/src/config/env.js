@@ -24,6 +24,7 @@ const schema = z.object({
   MAX_UPLOAD_MB: z.coerce.number().positive().default(50),
   MAX_FILES_PER_REQUEST: z.coerce.number().int().positive().default(20),
   FILE_RETENTION_MINUTES: z.coerce.number().positive().default(60),
+  TRUST_PROXY: z.coerce.number().int().min(0).default(1), // proxies in front of the API (nginx/Render/Cloudflare)
   RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(300),
   RATE_LIMIT_HEAVY_PER_MIN: z.coerce.number().int().positive().default(40),
   MAX_ACTIVE_JOBS_PER_SESSION: z.coerce.number().int().positive().default(5),
